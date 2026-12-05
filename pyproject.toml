@@ -1,0 +1,31 @@
+[project]
+name = "climate-case-studies-67"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Silas Huckins", email = "silasness1@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "cartopy>=0.26.0",
+    "dask>=2026.11.0",
+    "matplotlib>=3.11.2",
+    "netcdf4>=1.7.5.1.post1",
+    "plotnine>=0.15.9",
+    "scoringrules>=0.12.0",
+    "xarray>=2026.12.0",
+    "xskillscore>=0.0.29",
+]
+
+[project.scripts]
+climate-case-studies-67 = "climate_case_studies_67:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+]
