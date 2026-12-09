@@ -3,7 +3,7 @@ __pycache__/
 *.py[cod]
 .venv/
 .ipynb_checkpoints/
-
+AGENTS.md
 # Large climate data (~10 GB) - download from sciebo, never commit.
 # The three small files directly in raw-data/ stay tracked.
 raw-data/precipitation/
