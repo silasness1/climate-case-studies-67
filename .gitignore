@@ -1,24 +1,38 @@
 # Python / uv
 .venv/
 __pycache__/
-*.py[oc]
+*.py[cod]
 build/
 dist/
 wheels/
 *.egg-info
+.ipynb_checkpoints/
 
-# Large climate model data (~10 GB) -- see README for the expected layout
+# Agent instructions (kept local)
+AGENTS.md
+
+# Large climate model data (~10 GB) - download from sciebo, never commit.
+# The three small files directly in raw-data/ stay tracked.
 raw-data/precipitation/
 raw-data/temperature/
 *.nc
 # ...but keep the small region mask (~0.5 MB)
 !raw-data/ipcc_ar6_regions_mask.nc
 
-# Derived / intermediate outputs
+# Derived / intermediate outputs (e.g. regional subsets saved for reuse)
 *.rds
 *.RData
+*.zarr/
+
+# Cut-out regional subsets saved by the analysis scripts
+raw-data/cache/
 
 # R
 .Rhistory
 .Ruserdata
 .Rproj.user/
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
