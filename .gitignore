@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+
+# Large climate data (~10 GB) - download from sciebo, never commit.
+# The three small files directly in raw-data/ stay tracked.
+raw-data/precipitation/
+raw-data/temperature/
+*.nc
+!raw-data/ipcc_ar6_regions_mask.nc
+
+# Intermediate outputs (e.g. regional subsets saved for reuse)
+*.rds
+*.zarr/
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Cut-out regional subsets saved by the analysis scripts
+raw-data/cache/
