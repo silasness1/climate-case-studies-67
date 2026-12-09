@@ -1,0 +1,24 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Large climate model data (~10 GB) -- see README for the expected layout
+raw-data/precipitation/
+raw-data/temperature/
+*.nc
+# ...but keep the small region mask (~0.5 MB)
+!raw-data/ipcc_ar6_regions_mask.nc
+
+# Derived / intermediate outputs
+*.rds
+*.RData
+
+# R
+.Rhistory
+.Ruserdata
+.Rproj.user/
