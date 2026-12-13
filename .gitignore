@@ -1,0 +1,11 @@
+# Raw climate data
+raw-data/precipitation/
+*.nc
+
+# Python environment and cache
+.venv/
+__pycache__/
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
