@@ -1,0 +1,342 @@
+1. What each paper teaches
+1. Leutbecher & Palmer (2008) — Ensemble Forecasting
+Journal of Computational Physics, 227, 3515–3539
+
+Read the paper
+
+Central question: How do we represent uncertainty in a dynamical forecasting system?
+
+The central idea is that a single forecast is insufficient because both our knowledge of the initial state and our forecasting model are imperfect.
+
+The paper discusses two major sources of uncertainty:
+- Initial condition uncertainty: We do not know the exact state of the atmosphere. Small differences in initial conditions can grow substantially through nonlinear dynamics.
+- Model uncertainty: Our numerical model is an imperfect representation of reality. Its physical processes, parameterizations, and numerical approximations introduce errors.
+The ensemble approach is to run multiple forecasts under slightly different plausible conditions and examine the resulting distribution of outcomes.
+
+Important lessons:
+
+1. Uncertainty is state-dependent. Some atmospheric situations are inherently more predictable than others. Forecast uncertainty depends on the current flow regime and how perturbations evolve.
+
+2. Perturbations should be physically informed. Randomly perturbing everything equally is not necessarily a good way to represent uncertainty. ECMWF's approach uses singular vectors to identify directions in which initial perturbations can grow rapidly.
+
+3. Initial condition uncertainty is not the whole story. Even a perfectly characterized initial state would not eliminate model error.
+
+4. Ensemble spread should tell us something about forecast error. If the ensemble members disagree substantially, we generally expect greater uncertainty. But this relationship must be established empirically.
+
+5. The ensemble mean and the ensemble distribution serve different purposes. The mean can provide a useful point forecast, while the distribution of members provides information about uncertainty.
+
+6. An ensemble is not automatically a good probabilistic forecast. Its dispersion, bias, and representation of uncertainty all matter.
+
+One particularly important concept is flow-dependent uncertainty: the uncertainty associated with a forecast is conditional on the particular state of the system, rather than being a constant error variance.
+
+What you should take away: An ensemble is an approximation to a distribution over possible futures, not simply a collection of competing point predictions.
+
+2. Murphy & Winkler (1984) — Probability Forecasting in Meteorology
+Journal of the American Statistical Association, 79(387), 489–500
+
+Read the paper
+
+Central question: What does it mean to issue a probability forecast, and how should we use one?
+
+This paper is a broad overview of probabilistic forecasting, drawing on decades of meteorological practice.
+
+Its starting point is that deterministic forecasts discard important information.
+
+Imagine two forecasts:
+- Forecast A: It will rain tomorrow.
+- Forecast B: There is an 80% chance of rain tomorrow.
+The second forecast communicates uncertainty. More importantly, it allows the recipient to make decisions based on their own preferences and costs.
+
+The paper discusses both subjective and objective probability forecasting, operational forecasting systems, evaluation, and the practical usefulness of probability forecasts.
+
+Important lessons:
+
+1. Probability forecasts are useful decision inputs. A forecast is not necessarily a decision. Different users can rationally make different decisions given the same probability forecast because they face different costs and benefits.
+
+2. Probability forecasts need to be evaluated statistically. You cannot judge a forecasting system by examining one or two outcomes. You need collections of forecasts and observations.
+
+3. Calibration matters. When an event is forecast with probability 0.7 repeatedly, it should occur approximately 70% of the time.
+
+4. Discrimination matters. A forecast should distinguish situations in which an event is more likely from situations in which it is less likely.
+
+5. Forecast quality and forecast usefulness are different. A forecast can be statistically informative but have little practical value for a particular decision-maker. Conversely, even modest improvements in forecasts can have substantial economic value.
+
+6. Forecasting is an end-to-end process. Producing probabilities, communicating them, evaluating them, and using them for decisions are interconnected activities.
+
+The distinction between objective forecasts (produced by statistical or numerical procedures) and subjective forecasts (produced by human judgment) is also useful. Both can be evaluated within a common probabilistic framework.
+
+What you should take away: A probability forecast is information intended to support decisions, not merely a more sophisticated way of reporting a prediction.
+
+3. Leith (1974) — Theoretical Skill of Monte Carlo Forecasts
+Monthly Weather Review, 102, 409–418
+
+Read the paper
+
+Central question: What can we theoretically gain by forecasting with a finite ensemble of Monte Carlo simulations?
+
+This is an especially interesting paper because it connects probabilistic forecasting with statistical estimation.
+
+Leith investigates Monte Carlo approximations to stochastic dynamical forecasting, using a simplified model of atmospheric dynamics.
+
+The basic idea is to represent uncertainty in the initial state using an ensemble of possible atmospheric states, evolve those states through the dynamical model, and use the resulting ensemble to construct a forecast.
+
+But there is an important additional step: the ensemble can be used to produce an improved estimate of the actual future state.
+
+Important lessons:
+
+1. An ensemble is a finite Monte Carlo approximation to an underlying distribution. Its members are samples, not the complete set of possible futures.
+
+2. The ensemble mean can improve a point forecast. Averaging can suppress unpredictable small-scale fluctuations and retain more predictable large-scale structure.
+
+3. Monte Carlo forecasting has a filtering interpretation. The ensemble-based procedure can act like an optimal filter, damping erroneous small-scale structure.
+
+4. Forecast skill has limits. As predictability disappears, the forecast approaches the climatological mean. Eventually, there is no useful information left to extract from the initial conditions.
+
+5. The benefit of an ensemble depends on the forecasting problem. The paper demonstrates improvements in mean-square wind forecast skill at different forecast horizons, depending on observational resolution.
+
+One subtle but important distinction: Leith is not simply saying that averaging many predictions always improves probabilistic forecasts. He is investigating the theoretical behavior of Monte Carlo approximations and the potential improvement in a particular point-estimation problem.
+
+What you should take away: Ensembles have two roles: representing uncertainty and improving point estimates. Those are related but distinct objectives.
+
+This distinction is extremely useful when working with ensemble predictions, because a method that produces a good ensemble mean need not produce a good predictive distribution.
+
+4. Murphy & Winkler (1987) — A General Framework for Forecast Verification
+Monthly Weather Review, 115, 1330–1338
+
+Read the paper
+
+Central question: How should we systematically understand the relationship between forecasts and observations?
+
+This is arguably the most conceptually important paper in the group for developing a general-purpose verification framework.
+
+Rather than beginning with a particular score, Murphy and Winkler start with the joint distribution of forecasts and observations:
+\[
+H(f,o)
+\]
+
+Here:
+- \(f\) represents the forecast.
+- \(o\) represents the observation.
+The central insight is that forecast quality is a property of the relationship between forecasts and observations.
+
+They introduce two useful ways to factorize this joint distribution.
+
+A. Calibration-refinement factorization
+\[
+H(f,o)=H(o\mid f)H(f)
+\]
+
+This asks two questions:
+- What observations tend to occur when we issue a particular forecast?
+- How frequently do we issue different forecasts?
+The first concerns calibration. The second concerns refinement.
+
+For a probability forecast, calibration means that the observed frequency of an event should agree with its forecast probability.
+
+Refinement concerns the distribution of the forecasts themselves: does the forecasting system issue a useful range of probabilities, or does it mostly issue probabilities close to the climatological base rate?
+
+For example, consider two systems:
+- System A always forecasts a 50% chance of rain.
+- System B forecasts 10%, 50%, or 90%, depending on the situation.
+If both are calibrated, System B may be more informative because it distinguishes situations with different levels of risk.
+
+B. Likelihood-base-rate factorization
+\[
+H(f,o)=H(f\mid o)H(o)
+\]
+
+This looks at the relationship from the opposite direction:
+- What forecasts do we tend to issue when an event occurs?
+- What is the underlying frequency of the event?
+This perspective connects verification to concepts such as discrimination, likelihood-based reasoning, and base rates.
+
+Important lessons:
+
+1. Do not reduce forecast quality to a single number. A score can tell you which forecast system performed better, but not necessarily why.
+
+2. Calibration and refinement are distinct. A system can be calibrated but uninformative.
+
+3. Base rates matter. A forecasting system should be evaluated relative to the frequency of the event being predicted.
+
+4. The joint distribution contains the diagnostic information. Scores and verification statistics are summaries of different aspects of this relationship.
+
+5. Verification should be diagnostic, not merely comparative. Understanding how a system succeeds or fails is often more valuable than simply ranking systems.
+
+What you should take away: Think about the entire joint distribution of forecasts and outcomes before deciding which summary statistics to calculate.
+
+5. Gneiting & Raftery (2007) — Strictly Proper Scoring Rules, Prediction, and Estimation
+Journal of the American Statistical Association, 102(477), 359–378
+
+Read the paper
+
+Central question: What mathematical properties should a good scoring rule have?
+
+This paper develops the theory of scoring rules and explains their relationship to probability theory, information theory, and statistical estimation.
+
+A scoring rule evaluates a predictive distribution \(F\) after observing the realized outcome \(x\):
+\[
+S(F,x)
+\]
+
+For example, if you forecast the probability of rain as 0.8, the score depends on whether it actually rains.
+
+The key concept is strict propriety.
+
+A scoring rule is strictly proper if the forecaster maximizes their expected score by reporting their actual probability distribution, rather than some other distribution.
+
+Formally, if the true distribution is \(G\):
+\[
+\mathbb E_{X\sim G}[S(G,X)]
+>
+\mathbb E_{X\sim G}[S(F,X)]
+\]
+
+for every \(F\neq G\), assuming a reward-oriented scoring convention.
+
+In other words, the scoring rule makes honesty optimal.
+
+Important lessons:
+
+1. Propriety is essential for incentivizing honest forecasts. Without it, a forecaster might benefit from systematically exaggerating or understating probabilities.
+
+2. Different scoring rules evaluate different aspects of forecasts. There is no reason to assume every proper score measures forecast quality in exactly the same way.
+
+3. The Brier score evaluates categorical probability forecasts.
+
+For a binary event:
+\[
+BS=(p-y)^2
+\]
+
+where \(p\) is the forecast probability and \(y\in\{0,1\}\) is the outcome.
+
+4. The logarithmic score evaluates predictive densities.
+\[
+LS(F,x)=\log f(x)
+\]
+
+where \(f\) is the predictive density evaluated at the observation. It strongly penalizes assigning very little probability density to what actually occurs.
+
+5. The CRPS evaluates predictive distributions.
+\[
+CRPS(F,x)=
+\int_{-\infty}^{\infty}
+\left(F(z)-\mathbb{1}\{x\leq z\}\right)^2 dz
+\]
+
+This is a generalization of absolute error to probabilistic forecasts.
+
+6. Scoring rules connect forecasting to estimation. One can construct estimators by minimizing expected scoring-rule loss, rather than relying exclusively on traditional squared-error or likelihood-based objectives.
+
+7. There are mathematical connections to entropy, convex functions, and divergences. Proper scoring rules are not arbitrary evaluation formulas; they have a deep mathematical structure.
+
+One of the most important overarching principles in the paper is:
+Maximize the sharpness of predictive distributions subject to calibration.
+
+Sharpness means making distributions as concentrated as possible. Calibration means that the distributions agree with what actually happens.
+
+A forecast that always predicts a very broad distribution may be calibrated, but not very useful. A forecast that is extremely narrow but routinely misses the observation is also poor.
+
+The goal is to be as informative as possible without becoming overconfident.
+
+What you should take away: A good scoring rule should reward honest probability distributions, and sharpness should be pursued subject to calibration.
+
+2. Explaining all of this to a high schooler
+Let's forget the weather equations for a moment. Imagine you're trying to predict whether your school football team will win its next match.
+
+You have several people making predictions, and you want to figure out how to make the best predictions possible.
+Paper 1: Leutbecher & Palmer — Ask several people, not just one
+Imagine asking ten students to predict the score of the match.
+
+Some think your team will win 3–0. Others think it will lose 1–2. A few think it will be a draw.
+
+Instead of choosing one prediction, you collect all ten.
+
+This gives you an idea of how uncertain the outcome is.
+
+But there's a catch: what if all ten students are using the same incorrect information? Then they could all be wrong together.
+
+That's why you need to think about where the uncertainty comes from.
+- Maybe nobody knows whether your best player will participate.
+- Maybe the coach has changed the team's strategy.
+- Maybe the students don't understand how strong the opposing team is.
+The lesson: Having multiple predictions is useful, but you need to understand whether they represent the actual reasons you are uncertain.
+Paper 2: Murphy & Winkler (1984) — Tell people how likely things are
+Imagine two weather apps:
+- App A says: "It will rain tomorrow."
+- App B says: "There is a 70% chance of rain tomorrow."
+App B gives you more useful information.
+
+If you are planning a picnic, you might decide to bring an umbrella. If you're planning an outdoor wedding, you might decide to rent a tent.
+
+The same forecast can lead to different decisions because different people have different priorities.
+
+Now imagine that App B predicts a 70% chance of rain on 100 different days.
+
+If it rains on approximately 70 of those days, the app is well calibrated.
+
+The lesson: Predictions should communicate uncertainty, and their usefulness depends partly on what people need to do with them.
+Paper 3: Leith — Averaging predictions can make them better
+Imagine ten students predicting the temperature tomorrow.
+
+Their predictions are:
+
+18, 19, 20, 20, 21, 21, 22, 23, 24, 25 degrees.
+
+The average is 21.3 degrees.
+
+Maybe nobody guessed exactly 21.3, but averaging their predictions can produce a better estimate than relying on one student's guess.
+
+Why?
+
+Because individual predictions contain errors. Some are too high, some too low. Averaging can cancel out some of those errors.
+
+But this only works under suitable conditions. If everyone uses the same bad information, averaging won't necessarily help.
+
+And if tomorrow is completely unpredictable, eventually the best prediction may simply be the average temperature for that time of year.
+
+The lesson: Combining uncertain predictions can improve estimates, but there are limits to how much information you can extract from an uncertain system.
+Paper 4: Murphy & Winkler (1987) — Don't just ask whether you were right; ask whether your predictions were informative
+Imagine two weather apps:
+- App A always says there is a 50% chance of rain.
+- App B sometimes says 10%, sometimes 50%, and sometimes 90%.
+Suppose both are calibrated.
+
+App A might be perfectly honest: it really does rain half the time.
+
+But App B is more useful if its predictions reliably distinguish rainy situations from dry ones.
+
+For example, when App B says 90%, it actually rains around 90% of the time. When it says 10%, it rains around 10% of the time.
+
+App B gives you more information about what is likely to happen.
+
+This is the distinction between calibration and refinement.
+- Calibration: Are your probabilities trustworthy?
+- Refinement: Do your forecasts distinguish between situations with different probabilities?
+The lesson: Being correct on average isn't enough. You want predictions that are both trustworthy and informative.
+Paper 5: Gneiting & Raftery — Make it impossible to benefit from lying
+Imagine that you are competing in a probability-prediction competition.
+
+You have to predict the probability that your team will win.
+
+You think the actual probability is 70%.
+
+Should you report 70%, or should you report 90% to sound more confident?
+
+A good scoring system should make 70% the best answer.
+
+That's what a strictly proper scoring rule does.
+
+It rewards you for reporting your genuine probability assessment rather than exaggerating your confidence.
+
+Consider the Brier score:
+\[
+BS=(p-y)^2
+\]
+
+Suppose your forecast is 70%.
+- If your team wins, your squared error is \((0.7-1)^2=0.09\).
+- If your team loses, your squared error is \((0.7-0)^2=0.49\).
+You don't get rewarded simply for being confident. You get evaluated on the probability you assigned and what actually happened.
+
+The lesson: A good evaluation system should reward accurate probability assessments, not just confident predictions or lucky guesses.
