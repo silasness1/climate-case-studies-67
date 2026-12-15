@@ -3,6 +3,17 @@ import pandas as pd
 
 from climate_case_studies_67.data import RAW
 
+from pathlib import Path
+
+# Project root (assuming this script is inside the analysis folder)
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+# Week 2 plot directory
+PLOT_DIR = PROJECT_ROOT / "Plots" / "Week2"
+PLOT_DIR.mkdir(parents=True, exist_ok=True)
+
+print("Plots will be saved to:", PLOT_DIR)
+
 # Load the June dataset
 precip_june = pd.read_parquet(
     RAW / "precip_june_sas.parquet"
@@ -61,6 +72,11 @@ plt.title("Pooled Distribution of ERA5 June Precipitation - SAS")
 plt.grid(alpha=0.3)
 
 plt.tight_layout()
+plt.savefig(
+    PLOT_DIR / "01_pooled_observational_distribution.png",
+    dpi=300,
+    bbox_inches="tight"
+)
 plt.show()
 # %%
 # Count zero observations at each grid cell
@@ -148,6 +164,11 @@ for ax, (label, (lat, lon)) in zip(axes, selected_cells.items()):
 
 plt.suptitle("June Precipitation Distributions at Representative Grid Cells")
 plt.tight_layout()
+plt.savefig(
+    PLOT_DIR / "02_representative_grid_cell_distributions.png",
+    dpi=300,
+    bbox_inches="tight"
+)
 plt.show()
 # %%
 # Select historical CMIP6 simulations
@@ -654,6 +675,11 @@ plt.title("Observed vs. Model-Simulated Precipitation")
 plt.legend()
 plt.grid(alpha=0.25)
 plt.tight_layout()
+plt.savefig(
+    PLOT_DIR / "03_observed_vs_simulated_distribution.png",
+    dpi=300,
+    bbox_inches="tight"
+)
 plt.show()
 # %%
 # Unconditional expected precipitation under the ZAGA model
@@ -687,5 +713,9 @@ plt.title("Observed vs. Fitted Mean Precipitation")
 plt.legend()
 plt.grid(alpha=0.25)
 plt.tight_layout()
+plt.savefig(
+    PLOT_DIR / "04_observed_vs_fitted_mean.png",
+    dpi=300,
+    bbox_inches="tight"
+)
 plt.show()
-# %%
