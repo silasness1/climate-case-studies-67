@@ -141,6 +141,26 @@ picks = {
     "wet": means.idxmax(),
 }
 
+# The numbers behind the QQ picture: both families fitted to the same 75 values of each box
+cmp_rows = []
+for label, cell in picks.items():
+    y = dat[dat.cell == cell].y.values
+    y = y[y > 0]
+    s_ln, _, sc_ln = lognorm.fit(y, floc=0)
+    a_ga, _, sc_ga = gamma_dist.fit(y, floc=0)
+    aic_ln = -2 * lognorm.logpdf(y, s_ln, 0, sc_ln).sum() + 4
+    aic_ga = -2 * gamma_dist.logpdf(y, a_ga, 0, sc_ga).sum() + 4
+    cmp_rows.append({
+        "box": f"{label} {cell}",
+        "mean rain": means[cell],
+        "logN sigma": s_ln, "logN scale": sc_ln,
+        "gamma shape": a_ga, "gamma scale": sc_ga,
+        "AIC logN": aic_ln, "AIC gamma": aic_ga,
+        "better fit": "log-normal" if aic_ln < aic_ga else "gamma",
+    })
+print(pd.DataFrame(cmp_rows).round(2).to_string(index=False))
+print("(AIC: lower = better fit; both families have 2 parameters, so this is a fair comparison)")
+
 fig, axes = plt.subplots(1, 3, figsize=(13, 4))
 for ax, (label, cell) in zip(axes, picks.items()):
     y = np.sort(dat[dat.cell == cell].y.values)
@@ -365,50 +385,39 @@ fig.savefig(PLOTS / "reg_crps_skill.png", dpi=200, bbox_inches="tight")
 plt.show()
 
 # %%
-# One grid box in detail: what the postprocessed forecast actually looks like
-cell = picks["wet"]
-g = dat[dat.cell == cell].sort_values("year")
-keep = g.y.values > 0
-X = standardise(
-    np.column_stack(
-        [
-            np.ones(keep.sum()),
-            np.log(g.ens_mean.values[keep]),
-            g.total_anthropogenic.values[keep],
-        ]
-    )
-)
-Z = standardise(np.column_stack([np.ones(keep.sum()), np.log(g.ens_sd.values[keep])]))
-row = fit[(fit.lat == cell[0]) & (fit.lon == cell[1])].iloc[0]
-mu = X @ row[["b0", "b_ensmean", "b_erf"]].values.astype(float)
-sigma = np.exp(Z @ row[["g0", "g_enssd"]].values.astype(float))
-years = g.year.values[keep]
+# The same three boxes in detail: what the postprocessed forecast actually looks like.
+# Each panel reports its CRPS skill and where that ranks among all 920 boxes, so the
+# examples cannot be mistaken for cherry-picked best cases.
+fig, axes = plt.subplots(3, 1, figsize=(11, 10), sharex=True)
+for ax, (label, cell) in zip(axes, picks.items()):
+    g = dat[dat.cell == cell].sort_values("year")
+    keep = g.y.values > 0
+    X = standardise(np.column_stack([
+        np.ones(keep.sum()),
+        np.log(g.ens_mean.values[keep]),
+        g.total_anthropogenic.values[keep],
+    ]))
+    Z = standardise(np.column_stack([np.ones(keep.sum()), np.log(g.ens_sd.values[keep])]))
+    row = fit[(fit.lat == cell[0]) & (fit.lon == cell[1])].iloc[0]
+    mu = X @ row[["b0", "b_ensmean", "b_erf"]].values.astype(float)
+    sigma = np.exp(Z @ row[["g0", "g_enssd"]].values.astype(float))
+    years = g.year.values[keep]
+    pct = 100 * (fit.skill_vs_raw < row.skill_vs_raw).mean()
 
-fig, ax = plt.subplots(figsize=(11, 4))
-ax.fill_between(
-    years,
-    np.exp(mu - 1.645 * sigma),
-    np.exp(mu + 1.645 * sigma),
-    color="tab:red",
-    alpha=0.2,
-    label="model 90 % interval",
-)
-ax.plot(years, np.exp(mu), color="tab:red", label="model median")
-ax.plot(
-    years,
-    g.ens_mean.values[keep],
-    color="tab:orange",
-    ls="--",
-    label="raw ensemble mean",
-)
-ax.plot(years, g.y.values[keep], "o-", color="black", ms=3, label="ERA5 observed")
-ax.set(
-    xlabel="year",
-    ylabel="mm/day",
-    title=f"June precipitation, box {cell} (CRPS raw {row.crps_raw:.2f} -> model {row.crps_model:.2f})",
-)
-ax.legend(fontsize=8)
-fig.savefig(PLOTS / "reg_example_gridbox.png", dpi=200, bbox_inches="tight")
+    ax.fill_between(years, np.exp(mu - 1.645 * sigma), np.exp(mu + 1.645 * sigma),
+                    color="tab:red", alpha=0.2, label="model 90 % interval")
+    ax.plot(years, np.exp(mu), color="tab:red", label="model median")
+    ax.plot(years, g.ens_mean.values[keep], color="tab:orange", ls="--",
+            label="raw ensemble mean")
+    ax.plot(years, g.y.values[keep], "o-", color="black", ms=3, label="ERA5 observed")
+    ax.set(ylabel="mm/day",
+           title=f"{label} box {cell}  |  CRPS raw {row.crps_raw:.2f} -> model "
+                 f"{row.crps_model:.2f}  |  skill {row.skill_vs_raw:+.2f} "
+                 f"= {pct:.0f}th percentile of 920 boxes")
+    ax.legend(fontsize=7, ncol=4)
+axes[-1].set_xlabel("year")
+plt.tight_layout()
+fig.savefig(PLOTS / "reg_example_gridboxes.png", dpi=200, bbox_inches="tight")
 plt.show()
 
 fit.to_csv(PLOTS / "week2_rohit_gridbox_results.csv", index=False)
