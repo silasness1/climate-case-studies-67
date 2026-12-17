@@ -719,3 +719,1131 @@ plt.savefig(
     bbox_inches="tight"
 )
 plt.show()
+
+# %%
+import matplotlib.pyplot as plt
+import cartopy.crs as ccrs
+import cartopy.feature as cfeature
+from matplotlib.colors import TwoSlopeNorm
+from matplotlib.colors import SymLogNorm
+# --------------------------------------------------
+# 1. Calculate observed zero fraction per grid cell
+# --------------------------------------------------
+
+zero_fraction_map = (
+    model_data.assign(is_zero=(model_data["precip_obs"] == 0))
+    .groupby(["lat", "lon"])["is_zero"]
+    .mean()
+    .reset_index(name="observed_zero_fraction")
+)
+
+# Difference from the globally estimated zero probability
+zero_fraction_map["difference"] = (
+    zero_fraction_map["observed_zero_fraction"] - pi_hat
+)
+
+# --------------------------------------------------
+# 2. Convert to a 2D grid for plotting
+# --------------------------------------------------
+
+difference_grid = zero_fraction_map.pivot(
+    index="lat",
+    columns="lon",
+    values="difference"
+).sort_index().sort_index(axis=1)
+
+lons = difference_grid.columns.values
+lats = difference_grid.index.values
+values = difference_grid.values
+
+# Grid spacing is 1 degree, so pcolormesh can colour
+# the complete grid cells using their centre coordinates.
+lon_edges = np.concatenate(([lons[0] - 0.5], lons + 0.5))
+lat_edges = np.concatenate(([lats[0] - 0.5], lats + 0.5))
+
+# --------------------------------------------------
+# 3. Set a symmetric colour scale around zero
+# --------------------------------------------------
+
+max_difference = abs(values).max()
+
+norm = SymLogNorm(
+    linthresh=0.005,
+    linscale=1,
+    vmin=-max_difference,
+    vmax=max_difference,
+    base=10
+)
+
+# --------------------------------------------------
+# 4. Create geographical plot
+# --------------------------------------------------
+
+fig, ax = plt.subplots(
+    figsize=(11, 7),
+    subplot_kw={"projection": ccrs.PlateCarree()}
+)
+
+mesh = ax.pcolormesh(
+    lon_edges,
+    lat_edges,
+    values,
+    cmap="RdBu_r",
+    norm=norm,
+    shading="flat",
+    transform=ccrs.PlateCarree()
+)
+
+# Geographic features
+ax.coastlines(resolution="50m", linewidth=0.8)
+ax.add_feature(
+    cfeature.BORDERS,
+    linewidth=0.6,
+    edgecolor="black"
+)
+
+ax.set_extent(
+    [lons.min() - 0.5, lons.max() + 0.5,
+     lats.min() - 0.5, lats.max() + 0.5],
+    crs=ccrs.PlateCarree()
+)
+
+# Colour bar
+cbar = plt.colorbar(
+    mesh,
+    ax=ax,
+    orientation="vertical",
+    pad=0.03,
+    shrink=0.85
+)
+
+cbar.set_label(
+    "Observed zero fraction − estimated global zero probability",
+    fontsize=10
+)
+
+ax.set_title(
+    "Spatial Difference in Zero Precipitation Probability\n"
+    "ERA5 June, 1940–2014",
+    fontsize=13
+)
+
+# Save
+plt.tight_layout()
+
+plt.savefig(
+    PLOT_DIR / "05_spatial_zero_probability_difference.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+# %%
+import matplotlib.pyplot as plt
+import cartopy.crs as ccrs
+import cartopy.feature as cfeature
+
+# --------------------------------------------------
+# 1. Calculate model-predicted precipitation
+# --------------------------------------------------
+
+# Conditional positive-part mean
+mu_hat = np.exp(X @ fitted_beta)
+
+# Unconditional expected precipitation
+model_data["predicted_mean"] = (1 - fitted_pi) * mu_hat
+
+# --------------------------------------------------
+# 2. Aggregate observed and predicted means by grid cell
+# --------------------------------------------------
+
+spatial_comparison = (
+    model_data.groupby(["lat", "lon"])
+    .agg(
+        observed_mean=("precip_obs", "mean"),
+        predicted_mean=("predicted_mean", "mean")
+    )
+    .reset_index()
+)
+
+# Difference between predicted and observed means
+spatial_comparison["difference"] = (
+    spatial_comparison["predicted_mean"]
+    - spatial_comparison["observed_mean"]
+)
+
+print("Spatial prediction errors:")
+print(spatial_comparison["difference"].describe())
+
+# --------------------------------------------------
+# 3. Convert differences into a 2D grid
+# --------------------------------------------------
+
+difference_grid = spatial_comparison.pivot(
+    index="lat",
+    columns="lon",
+    values="difference"
+).sort_index().sort_index(axis=1)
+
+lons = difference_grid.columns.values
+lats = difference_grid.index.values
+values = difference_grid.values
+
+# Grid-cell boundaries
+lon_edges = np.concatenate(([lons[0] - 0.5], lons + 0.5))
+lat_edges = np.concatenate(([lats[0] - 0.5], lats + 0.5))
+
+# Symmetric colour scale around zero
+max_difference = np.nanmax(np.abs(values))
+
+norm = SymLogNorm(
+    linthresh=1,       # Linear scale between -1 and 1 mm
+    linscale=1,
+    vmin=-max_difference,
+    vmax=max_difference,
+    base=10
+)
+
+# --------------------------------------------------
+# 4. Plot geographical map
+# --------------------------------------------------
+
+fig, ax = plt.subplots(
+    figsize=(11, 7),
+    subplot_kw={"projection": ccrs.PlateCarree()}
+)
+
+mesh = ax.pcolormesh(
+    lon_edges,
+    lat_edges,
+    values,
+    cmap="RdBu_r",
+    norm=norm,
+    shading="flat",
+    transform=ccrs.PlateCarree()
+)
+
+ax.coastlines(resolution="50m", linewidth=0.8)
+ax.add_feature(
+    cfeature.BORDERS,
+    linewidth=0.6,
+    edgecolor="black"
+)
+
+ax.set_extent(
+    [lons.min() - 0.5, lons.max() + 0.5,
+     lats.min() - 0.5, lats.max() + 0.5],
+    crs=ccrs.PlateCarree()
+)
+
+cbar = plt.colorbar(
+    mesh,
+    ax=ax,
+    pad=0.03,
+    shrink=0.85
+)
+
+cbar.set_label(
+    "Predicted mean − observed mean precipitation (mm)",
+    fontsize=10
+)
+
+ax.set_title(
+    "Spatial Distribution of Mean Precipitation Prediction Errors\n"
+    "ZAGA Ensemble Model, June 1940–2014",
+    fontsize=13
+)
+
+plt.tight_layout()
+
+plt.savefig(
+    PLOT_DIR / "06_spatial_mean_precipitation_prediction_error.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+# %%
+from matplotlib.colors import LogNorm
+# Extract fitted model parameters
+beta_hat = result.x[:X.shape[1]]
+pi_hat = expit(result.x[X.shape[1] + 1])
+
+# Calculate the predicted unconditional mean precipitation
+mu_hat = np.exp(X @ beta_hat)
+model_data["predicted_mean"] = (1 - pi_hat) * mu_hat
+
+# Average predictions across all 75 June observations for each grid cell
+spatial_predictions = (
+    model_data.groupby(["lat", "lon"])
+    ["predicted_mean"]
+    .mean()
+    .reset_index()
+)
+
+# Convert predictions into a 2D grid
+prediction_grid = spatial_predictions.pivot(
+    index="lat",
+    columns="lon",
+    values="predicted_mean"
+).sort_index().sort_index(axis=1)
+
+lons = prediction_grid.columns.values
+lats = prediction_grid.index.values
+values = prediction_grid.values
+
+# Grid cell boundaries
+lon_edges = np.concatenate(([lons[0] - 0.5], lons + 0.5))
+lat_edges = np.concatenate(([lats[0] - 0.5], lats + 0.5))
+
+# Plot
+fig = plt.figure(figsize=(11, 7))
+ax = plt.axes(projection=ccrs.PlateCarree())
+
+# Use logarithmic colour scaling
+positive_values = values[values > 0]
+
+norm = LogNorm(
+    vmin=np.nanmin(values[values > 0]),
+    vmax=np.nanmax(values)
+)
+
+mesh = ax.pcolormesh(
+    lon_edges,
+    lat_edges,
+    values,
+    cmap="YlGnBu",
+    norm=norm,
+    shading="flat",
+    transform=ccrs.PlateCarree()
+)
+
+ax.coastlines(resolution="50m", linewidth=0.7)
+ax.add_feature(cfeature.BORDERS, linewidth=0.6)
+
+ax.set_extent(
+    [lon_edges[0], lon_edges[-1], lat_edges[0], lat_edges[-1]],
+    crs=ccrs.PlateCarree()
+)
+
+cbar = plt.colorbar(mesh, ax=ax, shrink=0.75, pad=0.04)
+cbar.set_label("Predicted Mean Precipitation (mm)")
+
+ax.set_title(
+    "Spatial Distribution of Predicted Mean Precipitation\n"
+    "June, 1940–2014"
+)
+
+plt.savefig(
+    PLOT_DIR / "07_spatial_mean_predicted_precipitation.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+# %% ============================================================
+# FULL ZAGA DISTRIBUTIONAL REGRESSION - TASK 1.4
+# ================================================================
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import cartopy.crs as ccrs
+import cartopy.feature as cfeature
+
+from scipy.optimize import minimize
+from scipy.special import expit, gammaln, log_expit
+from matplotlib.colors import SymLogNorm, LogNorm
+
+
+# ---------------------------------------------------------------
+# 1. PREPARE THE DATA AND PREDICTORS
+# ---------------------------------------------------------------
+
+model_data = regional_data.copy().reset_index(drop=True)
+
+y = model_data["precip_obs"].to_numpy(dtype=float)
+
+# All predictors prepared for the full model
+full_predictor_names = [
+    "ensemble_mean",
+    "ensemble_variance",
+    "lat",
+    "lon",
+    "land_fraction",
+    "elevation",
+    "elevation_missing",
+    "co2",
+    "aerosol-cloud_interactions",
+    "volcanic",
+    "total_anthropogenic",
+    "total_natural",
+    "total"
+]
+
+# Original ensemble-only model, retained as a baseline
+ensemble_predictor_names = [
+    "ensemble_mean",
+    "ensemble_variance"
+]
+
+# Check that all predictors are available
+missing_predictors = [
+    col for col in full_predictor_names
+    if col not in model_data.columns
+]
+
+if missing_predictors:
+    raise ValueError(f"Missing predictors: {missing_predictors}")
+
+# Check for missing values
+if model_data[full_predictor_names].isna().any().any():
+    raise ValueError("Missing values remain in the predictor dataset.")
+
+if not np.isfinite(y).all():
+    raise ValueError("Non-finite precipitation observations found.")
+
+print("Number of observations:", len(y))
+print("Number of grid cells:", model_data.groupby(["lat", "lon"]).ngroups)
+print("Number of zero observations:", np.sum(y == 0))
+print("Number of positive observations:", np.sum(y > 0))
+print("Number of predictors in full model:", len(full_predictor_names))
+
+
+# ---------------------------------------------------------------
+# 2. STANDARDISE THE PREDICTORS
+# ---------------------------------------------------------------
+
+def prepare_design_matrix(data, predictor_names):
+
+    X_raw = data[predictor_names].to_numpy(dtype=float)
+
+    predictor_means = X_raw.mean(axis=0)
+    predictor_stds = X_raw.std(axis=0)
+
+    # Detect constant predictors
+    constant = predictor_stds == 0
+
+    if constant.any():
+        print(
+            "Dropping constant predictors:",
+            np.array(predictor_names)[constant].tolist()
+        )
+
+        predictor_names = [
+            name for name, is_constant
+            in zip(predictor_names, constant)
+            if not is_constant
+        ]
+
+        X_raw = X_raw[:, ~constant]
+        predictor_means = predictor_means[~constant]
+        predictor_stds = predictor_stds[~constant]
+
+    X_scaled = (X_raw - predictor_means) / predictor_stds
+
+    # Add intercept
+    X = np.column_stack([
+        np.ones(len(X_scaled)),
+        X_scaled
+    ])
+
+    return X, predictor_names, predictor_means, predictor_stds
+
+
+X_ensemble, ensemble_names, ensemble_means, ensemble_stds = (
+    prepare_design_matrix(model_data, ensemble_predictor_names)
+)
+
+X_full, full_predictor_names, full_means, full_stds = (
+    prepare_design_matrix(model_data, full_predictor_names)
+)
+
+print("\nEnsemble-only design matrix:", X_ensemble.shape)
+print("Full design matrix:", X_full.shape)
+
+
+# ---------------------------------------------------------------
+# 3. DEFINE THE ZAGA NEGATIVE LOG-LIKELIHOOD
+# ---------------------------------------------------------------
+
+def zaga_nll(params, X, y):
+
+    n_beta = X.shape[1]
+
+    beta = params[:n_beta]
+    log_alpha = params[n_beta]
+    logit_pi = params[n_beta + 1]
+
+    # Gamma shape parameter
+    alpha = np.exp(log_alpha)
+
+    # Probability of zero precipitation
+    pi = expit(logit_pi)
+
+    # Conditional mean given positive precipitation
+    eta = X @ beta
+
+    # Numerical protection against overflow
+    mu = np.exp(np.clip(eta, -30, 30))
+
+    is_zero = (y == 0)
+    is_positive = (y > 0)
+
+    log_likelihood = np.zeros(len(y))
+
+    # Zero observations
+    log_likelihood[is_zero] = log_expit(logit_pi)
+
+    # Positive observations:
+    # (1-pi) * Gamma(shape=alpha, scale=mu/alpha)
+    log_likelihood[is_positive] = (
+        log_expit(-logit_pi)
+        + (alpha - 1) * np.log(y[is_positive])
+        - alpha * y[is_positive] / mu[is_positive]
+        - gammaln(alpha)
+        - alpha * np.log(mu[is_positive] / alpha)
+    )
+
+    return -np.sum(log_likelihood)
+
+
+# ---------------------------------------------------------------
+# 4. GENERAL FUNCTION TO FIT A ZAGA MODEL
+# ---------------------------------------------------------------
+
+def fit_zaga(X, y):
+
+    n_beta = X.shape[1]
+
+    # Standardised predictors have mean zero,
+    # so the intercept starts at the log positive mean.
+    initial_beta = np.zeros(n_beta)
+    initial_beta[0] = np.log(y[y > 0].mean())
+
+    initial_alpha = np.log(2.0)
+
+    initial_pi = np.mean(y == 0)
+    initial_logit_pi = np.log(initial_pi / (1 - initial_pi))
+
+    initial_params = np.concatenate([
+        initial_beta,
+        [initial_alpha, initial_logit_pi]
+    ])
+
+    result = minimize(
+        zaga_nll,
+        initial_params,
+        args=(X, y),
+        method="L-BFGS-B",
+        bounds=[(-20, 20)] * n_beta
+              + [(-5, 10), (-15, 2)],
+        options={
+            "maxiter": 3000,
+            "ftol": 1e-10
+        }
+    )
+
+    return result
+
+
+# ---------------------------------------------------------------
+# 5. FIT THE ENSEMBLE-ONLY BASELINE MODEL
+# ---------------------------------------------------------------
+
+ensemble_result = fit_zaga(X_ensemble, y)
+
+print("\n===================================")
+print("ENSEMBLE-ONLY ZAGA MODEL")
+print("===================================")
+
+print("Converged:", ensemble_result.success)
+print("Message:", ensemble_result.message)
+print("Iterations:", ensemble_result.nit)
+print("Negative log-likelihood:", ensemble_result.fun)
+
+
+# ---------------------------------------------------------------
+# 6. FIT THE FULL ZAGA MODEL
+# ---------------------------------------------------------------
+
+full_result = fit_zaga(X_full, y)
+
+print("\n===================================")
+print("FULL ZAGA MODEL")
+print("===================================")
+
+print("Converged:", full_result.success)
+print("Message:", full_result.message)
+print("Iterations:", full_result.nit)
+print("Negative log-likelihood:", full_result.fun)
+
+if not ensemble_result.success:
+    raise RuntimeError("The ensemble-only model did not converge.")
+
+if not full_result.success:
+    raise RuntimeError("The full ZAGA model did not converge.")
+
+
+# ---------------------------------------------------------------
+# 7. EXTRACT FULL MODEL PARAMETERS
+# ---------------------------------------------------------------
+
+n_beta_full = X_full.shape[1]
+
+beta_hat = full_result.x[:n_beta_full]
+alpha_hat = np.exp(full_result.x[n_beta_full])
+pi_hat = expit(full_result.x[n_beta_full + 1])
+
+print("\nEstimated full-model coefficients:")
+print(
+    pd.Series(
+        beta_hat,
+        index=["Intercept"] + full_predictor_names
+    )
+)
+
+print("\nEstimated zero probability:", pi_hat)
+print("Estimated Gamma shape:", alpha_hat)
+
+# Coefficients on the original predictor scales
+original_beta = beta_hat.copy()
+
+original_beta[1:] = beta_hat[1:] / full_stds
+
+original_beta[0] = (
+    beta_hat[0]
+    - np.sum(beta_hat[1:] * full_means / full_stds)
+)
+
+print("\nCoefficients on original predictor scales:")
+print(
+    pd.Series(
+        original_beta,
+        index=["Intercept"] + full_predictor_names
+    )
+)
+
+
+# ---------------------------------------------------------------
+# 8. COMPARE NULL, ENSEMBLE-ONLY AND FULL MODELS USING AIC
+# ---------------------------------------------------------------
+
+X_null = np.ones((len(y), 1))
+
+null_result = fit_zaga(X_null, y)
+
+if not null_result.success:
+    raise RuntimeError("The null model did not converge.")
+
+def calculate_aic(result):
+    k = len(result.x)
+    return 2 * k + 2 * result.fun
+
+
+comparison_aic = pd.DataFrame({
+    "Model": [
+        "Null ZAGA",
+        "Ensemble-only ZAGA",
+        "Full ZAGA"
+    ],
+    "Parameters": [
+        len(null_result.x),
+        len(ensemble_result.x),
+        len(full_result.x)
+    ],
+    "Negative log-likelihood": [
+        null_result.fun,
+        ensemble_result.fun,
+        full_result.fun
+    ],
+    "AIC": [
+        calculate_aic(null_result),
+        calculate_aic(ensemble_result),
+        calculate_aic(full_result)
+    ]
+})
+
+print("\n===================================")
+print("MODEL COMPARISON")
+print("===================================")
+print(comparison_aic.to_string(index=False))
+
+print(
+    "\nAIC improvement from ensemble-only to full model:",
+    calculate_aic(ensemble_result) - calculate_aic(full_result)
+)
+
+
+# ---------------------------------------------------------------
+# 9. CALCULATE FULL-MODEL PREDICTIONS
+# ---------------------------------------------------------------
+
+eta_hat = X_full @ beta_hat
+
+mu_hat = np.exp(np.clip(eta_hat, -30, 30))
+
+# Unconditional expected precipitation
+fitted_mean = (1 - pi_hat) * mu_hat
+
+model_data["predicted_mean"] = fitted_mean
+
+print("\nPredicted mean precipitation summary:")
+print(model_data["predicted_mean"].describe())
+
+
+# ---------------------------------------------------------------
+# 10. PLOT OBSERVED VS MODEL-SIMULATED DISTRIBUTION
+# ---------------------------------------------------------------
+
+rng = np.random.default_rng(42)
+
+is_zero = rng.random(len(y)) < pi_hat
+
+simulated = np.zeros(len(y))
+
+simulated[~is_zero] = rng.gamma(
+    shape=alpha_hat,
+    scale=mu_hat[~is_zero] / alpha_hat
+)
+
+plt.figure(figsize=(10, 6))
+
+bins = np.linspace(0, np.percentile(y, 99.5), 60)
+
+plt.hist(
+    y,
+    bins=bins,
+    density=True,
+    alpha=0.5,
+    label="Observed precipitation"
+)
+
+plt.hist(
+    simulated,
+    bins=bins,
+    density=True,
+    alpha=0.5,
+    label="Simulated from full ZAGA model"
+)
+
+plt.xlabel("June precipitation (mm)")
+plt.ylabel("Density")
+plt.title("Observed vs. Full ZAGA Model-Simulated Precipitation")
+plt.legend()
+plt.grid(alpha=0.25)
+plt.tight_layout()
+
+plt.savefig(
+    PLOT_DIR / "03_observed_vs_simulated_distribution.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# ---------------------------------------------------------------
+# 11. PLOT OBSERVED VS FULL-MODEL FITTED MEAN
+# ---------------------------------------------------------------
+
+plt.figure(figsize=(7, 7))
+
+plt.scatter(
+    fitted_mean,
+    y,
+    alpha=0.15,
+    s=8
+)
+
+limit = max(
+    np.percentile(y, 99),
+    np.percentile(fitted_mean, 99)
+)
+
+plt.plot(
+    [0, limit],
+    [0, limit],
+    "r--",
+    label="Perfect agreement"
+)
+
+plt.xlim(0, limit)
+plt.ylim(0, limit)
+
+plt.xlabel("Full-model fitted mean precipitation (mm)")
+plt.ylabel("Observed precipitation (mm)")
+plt.title("Observed vs. Full ZAGA Model-Fitted Mean")
+plt.legend()
+plt.grid(alpha=0.25)
+plt.tight_layout()
+
+plt.savefig(
+    PLOT_DIR / "04_observed_vs_fitted_mean.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# ---------------------------------------------------------------
+# 12. SPATIAL MAP OF ZERO-PROBABILITY DIFFERENCES
+# ---------------------------------------------------------------
+
+zero_fraction_map = (
+    model_data.assign(
+        is_zero=(model_data["precip_obs"] == 0)
+    )
+    .groupby(["lat", "lon"])["is_zero"]
+    .mean()
+    .reset_index(name="observed_zero_fraction")
+)
+
+zero_fraction_map["difference"] = (
+    zero_fraction_map["observed_zero_fraction"] - pi_hat
+)
+
+zero_grid = zero_fraction_map.pivot(
+    index="lat",
+    columns="lon",
+    values="difference"
+).sort_index().sort_index(axis=1)
+
+lons = zero_grid.columns.values
+lats = zero_grid.index.values
+zero_values = zero_grid.values
+
+lon_edges = np.concatenate(([lons[0] - 0.5], lons + 0.5))
+lat_edges = np.concatenate(([lats[0] - 0.5], lats + 0.5))
+
+max_zero_difference = np.nanmax(np.abs(zero_values))
+
+norm = SymLogNorm(
+    linthresh=0.005,
+    linscale=1,
+    vmin=-max_zero_difference,
+    vmax=max_zero_difference,
+    base=10
+)
+
+fig, ax = plt.subplots(
+    figsize=(11, 7),
+    subplot_kw={"projection": ccrs.PlateCarree()}
+)
+
+mesh = ax.pcolormesh(
+    lon_edges,
+    lat_edges,
+    zero_values,
+    cmap="RdBu_r",
+    norm=norm,
+    shading="flat",
+    transform=ccrs.PlateCarree()
+)
+
+ax.coastlines(resolution="50m", linewidth=0.8)
+ax.add_feature(cfeature.BORDERS, linewidth=0.6)
+
+ax.set_extent(
+    [lon_edges[0], lon_edges[-1],
+     lat_edges[0], lat_edges[-1]],
+    crs=ccrs.PlateCarree()
+)
+
+cbar = plt.colorbar(mesh, ax=ax, pad=0.03, shrink=0.85)
+
+cbar.set_label(
+    "Observed zero fraction − estimated global zero probability"
+)
+
+ax.set_title(
+    "Spatial Difference in Zero Precipitation Probability\n"
+    "Full ZAGA Model, June 1940–2014"
+)
+
+plt.tight_layout()
+
+plt.savefig(
+    PLOT_DIR / "05_spatial_zero_probability_difference.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# ---------------------------------------------------------------
+# 13. SPATIAL MAP OF FULL-MODEL PREDICTION ERRORS
+# ---------------------------------------------------------------
+
+spatial_comparison = (
+    model_data.groupby(["lat", "lon"])
+    .agg(
+        observed_mean=("precip_obs", "mean"),
+        predicted_mean=("predicted_mean", "mean"),
+        raw_ensemble_mean=("ensemble_mean", "mean"),
+        ensemble_variance=("ensemble_variance", "mean")
+    )
+    .reset_index()
+)
+
+spatial_comparison["difference"] = (
+    spatial_comparison["predicted_mean"]
+    - spatial_comparison["observed_mean"]
+)
+
+print("\nFull-model spatial prediction errors:")
+print(spatial_comparison["difference"].describe())
+
+# Convert errors to a 2D grid
+difference_grid = spatial_comparison.pivot(
+    index="lat",
+    columns="lon",
+    values="difference"
+).sort_index().sort_index(axis=1)
+
+lons = difference_grid.columns.values
+lats = difference_grid.index.values
+values = difference_grid.values
+
+lon_edges = np.concatenate(([lons[0] - 0.5], lons + 0.5))
+lat_edges = np.concatenate(([lats[0] - 0.5], lats + 0.5))
+
+max_difference = np.nanmax(np.abs(values))
+
+norm = SymLogNorm(
+    linthresh=1,
+    linscale=1,
+    vmin=-max_difference,
+    vmax=max_difference,
+    base=10
+)
+
+fig, ax = plt.subplots(
+    figsize=(11, 7),
+    subplot_kw={"projection": ccrs.PlateCarree()}
+)
+
+mesh = ax.pcolormesh(
+    lon_edges,
+    lat_edges,
+    values,
+    cmap="RdBu_r",
+    norm=norm,
+    shading="flat",
+    transform=ccrs.PlateCarree()
+)
+
+ax.coastlines(resolution="50m", linewidth=0.8)
+ax.add_feature(cfeature.BORDERS, linewidth=0.6)
+
+ax.set_extent(
+    [lon_edges[0], lon_edges[-1],
+     lat_edges[0], lat_edges[-1]],
+    crs=ccrs.PlateCarree()
+)
+
+cbar = plt.colorbar(mesh, ax=ax, pad=0.03, shrink=0.85)
+
+cbar.set_label(
+    "Predicted mean − observed mean precipitation (mm)"
+)
+
+ax.set_title(
+    "Spatial Distribution of Mean Precipitation Prediction Errors\n"
+    "Full ZAGA Model, June 1940–2014"
+)
+
+plt.tight_layout()
+
+plt.savefig(
+    PLOT_DIR / "06_spatial_mean_precipitation_prediction_error.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# ---------------------------------------------------------------
+# 14. SPATIAL MAP OF FULL-MODEL PREDICTED MEAN PRECIPITATION
+# ---------------------------------------------------------------
+
+prediction_grid = spatial_comparison.pivot(
+    index="lat",
+    columns="lon",
+    values="predicted_mean"
+).sort_index().sort_index(axis=1)
+
+lons = prediction_grid.columns.values
+lats = prediction_grid.index.values
+values = prediction_grid.values
+
+lon_edges = np.concatenate(([lons[0] - 0.5], lons + 0.5))
+lat_edges = np.concatenate(([lats[0] - 0.5], lats + 0.5))
+
+positive_values = values[values > 0]
+
+norm = LogNorm(
+    vmin=np.nanmin(positive_values),
+    vmax=np.nanmax(positive_values)
+)
+
+fig, ax = plt.subplots(
+    figsize=(11, 7),
+    subplot_kw={"projection": ccrs.PlateCarree()}
+)
+
+mesh = ax.pcolormesh(
+    lon_edges,
+    lat_edges,
+    values,
+    cmap="YlGnBu",
+    norm=norm,
+    shading="flat",
+    transform=ccrs.PlateCarree()
+)
+
+ax.coastlines(resolution="50m", linewidth=0.8)
+ax.add_feature(cfeature.BORDERS, linewidth=0.6)
+
+ax.set_extent(
+    [lon_edges[0], lon_edges[-1],
+     lat_edges[0], lat_edges[-1]],
+    crs=ccrs.PlateCarree()
+)
+
+cbar = plt.colorbar(mesh, ax=ax, pad=0.03, shrink=0.85)
+cbar.set_label("Predicted Mean Precipitation (mm)")
+
+ax.set_title(
+    "Spatial Distribution of Predicted Mean Precipitation\n"
+    "Full ZAGA Model, June 1940–2014"
+)
+
+plt.tight_layout()
+
+plt.savefig(
+    PLOT_DIR / "07_spatial_mean_predicted_precipitation.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# ---------------------------------------------------------------
+# 15. DIAGNOSE THE LARGEST SPATIAL PREDICTION ERRORS
+# ---------------------------------------------------------------
+
+spatial_comparison["raw_bias"] = (
+    spatial_comparison["raw_ensemble_mean"]
+    - spatial_comparison["observed_mean"]
+)
+
+spatial_comparison["zaga_correction"] = (
+    spatial_comparison["predicted_mean"]
+    - spatial_comparison["raw_ensemble_mean"]
+)
+
+print("\nLargest full-model overpredictions:")
+print(
+    spatial_comparison.nlargest(10, "difference")[
+        [
+            "lat", "lon",
+            "observed_mean",
+            "raw_ensemble_mean",
+            "predicted_mean",
+            "raw_bias",
+            "difference",
+            "ensemble_variance",
+            "zaga_correction"
+        ]
+    ].to_string(index=False)
+)
+
+print("\nLargest full-model underpredictions:")
+print(
+    spatial_comparison.nsmallest(10, "difference")[
+        [
+            "lat", "lon",
+            "observed_mean",
+            "raw_ensemble_mean",
+            "predicted_mean",
+            "raw_bias",
+            "difference",
+            "ensemble_variance",
+            "zaga_correction"
+        ]
+    ].to_string(index=False)
+)
+
+print("\nAll updated plots saved to:", PLOT_DIR)
+
+# %%
+# Identify the 20 largest individual predictions
+top_predictions = model_data.nlargest(
+    20, "predicted_mean"
+)
+
+diagnostic_columns = [
+    "year",
+    "lat",
+    "lon",
+    "precip_obs",
+    "ensemble_mean",
+    "ensemble_variance",
+    "land_fraction",
+    "elevation",
+    "elevation_missing",
+    "co2",
+    "aerosol-cloud_interactions",
+    "volcanic",
+    "total_anthropogenic",
+    "total_natural",
+    "total",
+    "predicted_mean"
+]
+
+print(top_predictions[diagnostic_columns].to_string(index=False))
+# %%
+print("\nPredictor ranges:")
+print(model_data[full_predictor_names].describe().T)
+# %%
+erf_predictors = [
+    "co2",
+    "aerosol-cloud_interactions",
+    "volcanic",
+    "total_anthropogenic",
+    "total_natural",
+    "total"
+]
+
+print(
+    model_data[erf_predictors]
+    .corr()
+    .round(3)
+)
+#%%
+print("Ensemble variance quantiles:")
+print(
+    model_data["ensemble_variance"]
+    .quantile([0.50, 0.75, 0.90, 0.95, 0.99, 0.995, 0.999, 1.00])
+)
+
+print("\nNumber of observations above selected thresholds:")
+for threshold in [50, 100, 200, 400, 600, 1000]:
+    count = (model_data["ensemble_variance"] > threshold).sum()
+    print(f"> {threshold:4}: {count:6} ({100 * count / len(model_data):.3f}%)")
+# %%
+variance_by_cell = (
+    model_data.groupby(["lat", "lon"])["ensemble_variance"]
+    .mean()
+    .sort_values(ascending=False)
+)
+
+print("\n10 grid cells with highest mean ensemble variance:")
+print(variance_by_cell.head(10))
